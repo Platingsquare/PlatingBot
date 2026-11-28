@@ -67,16 +67,16 @@ function higherLowerButtons(gameId, current) {
   if (current < 100) {
     buttons.push({
       type: MessageComponentTypes.BUTTON,
-      custom_id: `higherlower:higher:${gameId}`,
-      label: 'Högre',
+      custom_id: `higher-lower:higher:${gameId}`,
+      label: 'Higher',
       style: ButtonStyleTypes.PRIMARY,
     });
   }
   if (current > 1) {
     buttons.push({
       type: MessageComponentTypes.BUTTON,
-      custom_id: `higherlower:lower:${gameId}`,
-      label: 'Lägre',
+      custom_id: `higher-lower:lower:${gameId}`,
+      label: 'Lower',
       style: ButtonStyleTypes.PRIMARY,
     });
   }
@@ -98,7 +98,7 @@ async function sendChannelMessage(channelId, content, userId) {
 
   if (!response.ok) {
     const details = await response.text();
-    throw new Error(`Discord svarade ${response.status}: ${details}`);
+    throw new Error(`Discord returned ${response.status}: ${details}`);
   }
 }
 
@@ -122,33 +122,33 @@ async function completePomodoroPhase(sessionId, phaseIndex) {
     try {
       await sendChannelMessage(
         session.channelId,
-        `<@${session.userId}> Ditt Pomodoro-pass är klart! Bra jobbat.`,
+        `<@${session.userId}> Your Pomodoro is complete! Well done.`,
         session.userId,
       );
     } catch (error) {
-      console.error('Kunde inte skicka Pomodoro-aviseringen:', error);
+      console.error('Could not send Pomodoro notification:', error);
     }
     return;
   }
 
   const nextPhase = session.phases[nextIndex];
   const message = nextPhase.type === 'break'
-    ? `<@${session.userId}> Fokuspasset är klart! Paus i ${nextPhase.minutes} minuter börjar nu.`
-    : `<@${session.userId}> Pausen är slut! Fokuspass ${Math.floor(nextIndex / 2) + 1} av ${session.rounds} börjar nu (${nextPhase.minutes} minuter).`;
+    ? `<@${session.userId}> Focus session complete! Your ${nextPhase.minutes}-minute break starts now.`
+    : `<@${session.userId}> Break is over! Focus session ${Math.floor(nextIndex / 2) + 1} of ${session.rounds} starts now (${nextPhase.minutes} minutes).`;
 
   try {
     await sendChannelMessage(session.channelId, message, session.userId);
   } catch (error) {
-    console.error('Kunde inte skicka Pomodoro-aviseringen:', error);
+    console.error('Could not send Pomodoro notification:', error);
   }
 
   schedulePomodoroPhase(sessionId, nextIndex);
 }
 
 function startPomodoro(interaction, options) {
-  const focusMinutes = getOption(options, 'fokusminuter') ?? 25;
-  const breakMinutes = getOption(options, 'pausminuter') ?? 5;
-  const rounds = getOption(options, 'rundor') ?? 4;
+  const focusMinutes = getOption(options, 'focus_minutes') ?? 25;
+  const breakMinutes = getOption(options, 'break_minutes') ?? 5;
+  const rounds = getOption(options, 'rounds') ?? 4;
   let phases;
 
   try {
@@ -160,10 +160,10 @@ function startPomodoro(interaction, options) {
   const userId = getUserId(interaction);
   const channelId = interaction.channel_id;
   if (!userId || !channelId || !interaction.guild_id) {
-    return textResponse('Pomodoro fungerar i en serverkanal där botten kan skicka meddelanden.', true);
+    return textResponse('Pomodoro works in a server channel where the bot can send messages.', true);
   }
   if (!process.env.DISCORD_TOKEN) {
-    throw new Error('DISCORD_TOKEN saknas; Pomodoro behöver botens kanalbehörighet för aviseringar.');
+    throw new Error('DISCORD_TOKEN is missing; Pomodoro needs the bot token to send channel notifications.');
   }
 
   const sessionId = randomUUID().replaceAll('-', '');
@@ -173,7 +173,7 @@ function startPomodoro(interaction, options) {
   return {
     type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
     data: {
-      content: `<@${userId}> Pomodoro startat: **${focusMinutes} min fokus**, **${breakMinutes} min paus**, **${rounds} fokuspass**. Första passet är igång nu.`,
+      content: `<@${userId}> Pomodoro started: **${focusMinutes} min focus**, **${breakMinutes} min breaks**, **${rounds} focus sessions**. Your first session starts now.`,
       allowed_mentions: { parse: [] },
       components: [
         {
@@ -182,7 +182,7 @@ function startPomodoro(interaction, options) {
             {
               type: MessageComponentTypes.BUTTON,
               custom_id: `pomodoro:cancel:${sessionId}`,
-              label: 'Avbryt Pomodoro',
+              label: 'Stop Pomodoro',
               style: ButtonStyleTypes.DANGER,
             },
           ],
@@ -198,33 +198,33 @@ function sendTimerCompletion(applicationId, token, userId) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      content: `<@${userId}> Din timer är klar!`,
+      content: `<@${userId}> Your timer is complete!`,
       allowed_mentions: { parse: [] },
     }),
   }).then(async (response) => {
     if (!response.ok) {
       const details = await response.text();
-      throw new Error(`Discord svarade ${response.status}: ${details}`);
+      throw new Error(`Discord returned ${response.status}: ${details}`);
     }
   }).catch((error) => {
-    console.error('Kunde inte skicka timeraviseringen:', error);
+    console.error('Could not send timer notification:', error);
   });
 }
 
 function startTimer(interaction, seconds, countdown) {
   if (!Number.isInteger(seconds) || seconds < 1 || seconds > MAX_TIMER_SECONDS) {
-    return textResponse('Tiden måste vara mellan 1 och 840 sekunder.', true);
+    return textResponse('Time must be between 1 and 840 seconds.', true);
   }
 
   const userId = getUserId(interaction);
   if (!userId || !process.env.APP_ID) {
-    throw new Error('Kunde inte läsa användare eller APP_ID för timern.');
+    throw new Error('Could not identify the user or APP_ID for the timer.');
   }
 
   const endTime = Math.floor(Date.now() / 1000) + seconds;
   const initialMessage = countdown
-    ? `Nedräkning startad för <@${userId}>. Klart <t:${endTime}:R>.`
-    : `Timer startad för <@${userId}>: ${seconds} sekunder.`;
+    ? `Countdown started for <@${userId}>. It ends <t:${endTime}:R>.`
+    : `Timer started for <@${userId}>: ${seconds} seconds.`;
 
   setTimeout(
     () => sendTimerCompletion(process.env.APP_ID, interaction.token, userId),
@@ -236,11 +236,11 @@ function startTimer(interaction, seconds, countdown) {
 function handleCommand(interaction) {
   const { name, options } = interaction.data;
 
-  if (name === 'rakna') {
-    const expression = getOption(options, 'uttryck');
+  if (name === 'calculate') {
+    const expression = getOption(options, 'expression');
     try {
       const result = evaluateExpression(expression);
-      return textResponse(`\`${expression}\` = **${result.toLocaleString('sv-SE', {
+      return textResponse(`\`${expression}\` = **${result.toLocaleString('en-US', {
         maximumFractionDigits: 12,
       })}**`);
     } catch (error) {
@@ -248,15 +248,15 @@ function handleCommand(interaction) {
     }
   }
 
-  if (name === 'grupper') {
+  if (name === 'groups') {
     try {
       const groups = createGroups(
-        getOption(options, 'deltagare'),
-        getOption(options, 'antal_grupper'),
-        getOption(options, 'personer_per_grupp'),
+        getOption(options, 'participants'),
+        getOption(options, 'group_count'),
+        getOption(options, 'people_per_group'),
       );
       const content = groups
-        .map((group, index) => `**Grupp ${index + 1}**\n${group.map((name) => `• ${name}`).join('\n')}`)
+        .map((group, index) => `**Group ${index + 1}**\n${group.map((name) => `• ${name}`).join('\n')}`)
         .join('\n\n');
       return textResponse(content);
     } catch (error) {
@@ -264,14 +264,14 @@ function handleCommand(interaction) {
     }
   }
 
-  if (name === 'timer' || name === 'nedrakning') {
-    return startTimer(interaction, getOption(options, 'sekunder'), name === 'nedrakning');
+  if (name === 'timer' || name === 'countdown') {
+    return startTimer(interaction, getOption(options, 'seconds'), name === 'countdown');
   }
 
-  if (name === 'higherlower') {
+  if (name === 'higher-lower') {
     const userId = getUserId(interaction);
     if (!userId) {
-      throw new Error('Kunde inte identifiera användaren som startade spelet.');
+      throw new Error('Could not identify the user who started the game.');
     }
 
     const gameId = randomUUID().replaceAll('-', '');
@@ -282,30 +282,30 @@ function handleCommand(interaction) {
     return {
       type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
       data: gameResponse(
-        `<@${userId}> spelar Högre eller lägre!\nNuvarande tal: **${current}**\nVälj om nästa tal blir högre eller lägre.`,
+        `<@${userId}> is playing Higher or Lower!\nCurrent number: **${current}**\nWill the next number be higher or lower?`,
         higherLowerButtons(gameId, current),
       ),
     };
   }
 
-  if (name === 'ordet') {
+  if (name === 'word-of-the-day') {
     const { word, definition } = getWordOfTheDay();
-    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'UTC' });
-    return textResponse(`**Dagens ord (${today}): ${word}**\n${definition}`);
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'UTC' });
+    return textResponse(`**Swedish word of the day (${today}): ${word}**\n${definition}`);
   }
 
-  if (name === 'namnvaljare') {
+  if (name === 'name-picker') {
     try {
-      return textResponse(`🎲 Jag väljer: **${pickName(getOption(options, 'namn'))}**`);
+      return textResponse(`🎲 I pick: **${pickName(getOption(options, 'names'))}**`);
     } catch (error) {
       return textResponse(error.message, true);
     }
   }
 
-  if (name === 'losenord') {
+  if (name === 'password') {
     try {
-      const password = generatePassword(getOption(options, 'langd'));
-      return textResponse(`Ditt slumpade lösenord (${password.length} tecken):\n\`${password}\``, true);
+      const password = generatePassword(getOption(options, 'length'));
+      return textResponse(`Your generated password (${password.length} characters):\n\`${password}\``, true);
     } catch (error) {
       return textResponse(error.message, true);
     }
@@ -315,7 +315,7 @@ function handleCommand(interaction) {
     return startPomodoro(interaction, options);
   }
 
-  return textResponse('Det kommandot känns inte igen.', true);
+  return textResponse('That command is not recognized.', true);
 }
 
 function handleGameButton(interaction) {
@@ -323,10 +323,10 @@ function handleGameButton(interaction) {
     const sessionId = interaction.data.custom_id.split(':')[2];
     const session = activePomodoros.get(sessionId);
     if (!session) {
-      return textResponse('Det här Pomodoro-passet är redan avslutat.', true);
+      return textResponse('This Pomodoro session has already ended.', true);
     }
     if (getUserId(interaction) !== session.userId) {
-      return textResponse('Bara personen som startade passet kan avbryta det.', true);
+      return textResponse('Only the person who started this session can stop it.', true);
     }
 
     clearTimeout(session.timeout);
@@ -334,7 +334,7 @@ function handleGameButton(interaction) {
     return {
       type: InteractionResponseType.UPDATE_MESSAGE,
       data: {
-        content: 'Pomodoro-passet har avbrutits.',
+        content: 'Pomodoro session stopped.',
         components: [],
         allowed_mentions: { parse: [] },
       },
@@ -345,11 +345,11 @@ function handleGameButton(interaction) {
   const game = activeGames.get(gameId);
   const userId = getUserId(interaction);
 
-  if (prefix !== 'higherlower' || !game) {
-    return textResponse('Det här spelet har gått ut. Starta ett nytt med /higherlower.', true);
+  if (prefix !== 'higher-lower' || !game) {
+    return textResponse('This game has expired. Start a new one with /higher-lower.', true);
   }
   if (userId !== game.userId) {
-    return textResponse('Det här spelet tillhör någon annan.', true);
+    return textResponse('This game belongs to someone else.', true);
   }
 
   const next = randomInt(1, 101);
@@ -363,7 +363,7 @@ function handleGameButton(interaction) {
     return {
       type: InteractionResponseType.UPDATE_MESSAGE,
       data: gameResponse(
-        `Spelet är slut! Talet blev **${next}**. Du hade **${game.score}** rätt i rad. Starta ett nytt med /higherlower.`,
+        `Game over! The number was **${next}**. You got **${game.score}** correct in a row. Start a new game with /higher-lower.`,
         [],
         false,
       ),
@@ -375,7 +375,7 @@ function handleGameButton(interaction) {
   return {
     type: InteractionResponseType.UPDATE_MESSAGE,
     data: gameResponse(
-      `Rätt! Talet blev **${next}**. Poäng i rad: **${game.score}**.\nBlir nästa tal högre eller lägre?`,
+      `Correct! The number was **${next}**. Streak: **${game.score}**.\nWill the next number be higher or lower?`,
       higherLowerButtons(gameId, next),
       false,
     ),
@@ -397,10 +397,10 @@ app.post('/interactions', verifyKeyMiddleware(process.env.PUBLIC_KEY), (req, res
       return res.send(handleGameButton(req.body));
     }
 
-    console.error('Okänd interaktionstyp:', type);
+    console.error('Unknown interaction type:', type);
     return res.status(400).json({ error: 'unknown interaction type' });
   } catch (error) {
-    console.error('Kunde inte hantera Discord-interaktionen:', error);
+    console.error('Could not handle Discord interaction:', error);
     return res.status(500).json({ error: 'interaction failed' });
   }
 });

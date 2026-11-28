@@ -6,41 +6,41 @@ const STRING_OPTION = 3;
 
 const COMMANDS = [
   {
-    name: 'rakna',
-    description: 'Räkna ut ett enkelt matematiskt uttryck',
+    name: 'calculate',
+    description: 'Calculate a simple math expression',
     options: [
       {
         type: STRING_OPTION,
-        name: 'uttryck',
-        description: 'Exempel: (12 + 4) / 2',
+        name: 'expression',
+        description: 'Example: (12 + 4) / 2',
         required: true,
         max_length: 100,
       },
     ],
   },
   {
-    name: 'grupper',
-    description: 'Blanda deltagare i grupper',
+    name: 'groups',
+    description: 'Shuffle participants into groups',
     options: [
       {
         type: STRING_OPTION,
-        name: 'deltagare',
-        description: 'Namn separerade med kommatecken',
+        name: 'participants',
+        description: 'Names separated by commas',
         required: true,
         max_length: 1000,
       },
       {
         type: INTEGER_OPTION,
-        name: 'antal_grupper',
-        description: 'Antal grupper (1–20)',
+        name: 'group_count',
+        description: 'Number of groups (1–20)',
         required: true,
         min_value: 1,
         max_value: 20,
       },
       {
         type: INTEGER_OPTION,
-        name: 'personer_per_grupp',
-        description: 'Exakt antal personer i varje grupp (1–25)',
+        name: 'people_per_group',
+        description: 'Exact number of people in each group (1–25)',
         required: true,
         min_value: 1,
         max_value: 25,
@@ -49,12 +49,12 @@ const COMMANDS = [
   },
   {
     name: 'timer',
-    description: 'Starta en timer (högst 14 minuter)',
+    description: 'Start a timer (up to 14 minutes)',
     options: [
       {
         type: INTEGER_OPTION,
-        name: 'sekunder',
-        description: 'Tid i sekunder (1–840)',
+        name: 'seconds',
+        description: 'Time in seconds (1–840)',
         required: true,
         min_value: 1,
         max_value: 840,
@@ -62,13 +62,13 @@ const COMMANDS = [
     ],
   },
   {
-    name: 'nedrakning',
-    description: 'Starta en nedräkning med en live-klocka',
+    name: 'countdown',
+    description: 'Start a countdown with a live Discord clock',
     options: [
       {
         type: INTEGER_OPTION,
-        name: 'sekunder',
-        description: 'Tid i sekunder (1–840)',
+        name: 'seconds',
+        description: 'Time in seconds (1–840)',
         required: true,
         min_value: 1,
         max_value: 840,
@@ -76,34 +76,34 @@ const COMMANDS = [
     ],
   },
   {
-    name: 'higherlower',
-    description: 'Spela Högre eller lägre med interaktiva knappar',
+    name: 'higher-lower',
+    description: 'Play Higher or Lower with interactive buttons',
   },
   {
-    name: 'ordet',
-    description: 'Visa dagens svenska ord och dess betydelse',
+    name: 'word-of-the-day',
+    description: 'Show today’s Swedish word and its meaning',
   },
   {
-    name: 'namnvaljare',
-    description: 'Välj ett slumpmässigt namn från en lista',
+    name: 'name-picker',
+    description: 'Pick a random name from a list',
     options: [
       {
         type: STRING_OPTION,
-        name: 'namn',
-        description: 'Namn separerade med kommatecken',
+        name: 'names',
+        description: 'Names separated by commas',
         required: true,
         max_length: 1000,
       },
     ],
   },
   {
-    name: 'losenord',
-    description: 'Skapa ett slumpmässigt lösenord utan ord',
+    name: 'password',
+    description: 'Generate a random password without letter sequences',
     options: [
       {
         type: INTEGER_OPTION,
-        name: 'langd',
-        description: 'Längd i tecken (10–25)',
+        name: 'length',
+        description: 'Length in characters (10–25)',
         required: true,
         min_value: 10,
         max_value: 25,
@@ -112,28 +112,28 @@ const COMMANDS = [
   },
   {
     name: 'pomodoro',
-    description: 'Starta en Pomodoro-studieklocka med pauser',
+    description: 'Start a Pomodoro study timer',
     options: [
       {
         type: INTEGER_OPTION,
-        name: 'fokusminuter',
-        description: 'Minuter per fokuspass (standard 25, max 120)',
+        name: 'focus_minutes',
+        description: 'Minutes per focus session (default 25, max 120)',
         required: false,
         min_value: 1,
         max_value: 120,
       },
       {
         type: INTEGER_OPTION,
-        name: 'pausminuter',
-        description: 'Minuter per paus (standard 5, max 60)',
+        name: 'break_minutes',
+        description: 'Minutes per break (default 5, max 60)',
         required: false,
         min_value: 1,
         max_value: 60,
       },
       {
         type: INTEGER_OPTION,
-        name: 'rundor',
-        description: 'Antal fokuspass (standard 4, max 8)',
+        name: 'rounds',
+        description: 'Number of focus sessions (default 4, max 8)',
         required: false,
         min_value: 1,
         max_value: 8,
@@ -149,8 +149,8 @@ for (const command of COMMANDS) {
 }
 
 if (!process.env.APP_ID || !process.env.DISCORD_TOKEN) {
-  throw new Error('APP_ID och DISCORD_TOKEN måste anges i .env innan kommandon registreras.');
+  throw new Error('APP_ID and DISCORD_TOKEN must be set in .env before registering commands.');
 }
 
 await InstallGlobalCommands(process.env.APP_ID, COMMANDS);
-console.log(`Registrerade ${COMMANDS.length} slash-kommandon.`);
+console.log(`Registered ${COMMANDS.length} slash commands.`);

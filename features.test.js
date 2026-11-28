@@ -15,9 +15,9 @@ test('calculator respects operator precedence and parentheses', () => {
 });
 
 test('calculator rejects unsupported syntax and division by zero', () => {
-  assert.throws(() => evaluateExpression('1 / 0'), /dividera med noll/);
-  assert.throws(() => evaluateExpression('process.exit()'), /tecken som inte stöds/);
-  assert.throws(() => evaluateExpression('2 +'), /ofullständigt eller ogiltigt/);
+  assert.throws(() => evaluateExpression('1 / 0'), /Division by zero/);
+  assert.throws(() => evaluateExpression('process.exit()'), /unsupported character/);
+  assert.throws(() => evaluateExpression('2 +'), /incomplete or invalid/);
 });
 
 test('groups contain every participant exactly once at the requested size', () => {
@@ -28,12 +28,12 @@ test('groups contain every participant exactly once at the requested size', () =
 });
 
 test('group creation rejects participant counts that do not match the requested size', () => {
-  assert.throws(() => createGroups('Ada, Bo, Cleo', 2, 2), /kräver 4/);
+  assert.throws(() => createGroups('Ada, Bo, Cleo', 2, 2), /require 4/);
 });
 
 test('name picker returns only one of the supplied names', () => {
   assert.ok(['Ada', 'Bo', 'Cleo'].includes(pickName('Ada, Bo\nCleo')));
-  assert.throws(() => pickName('Ada'), /mellan 2 och 100 namn/);
+  assert.throws(() => pickName('Ada'), /between 2 and 100 names/);
 });
 
 test('word of the day is stable for the same UTC date', () => {
@@ -45,16 +45,40 @@ test('word of the day is stable for the same UTC date', () => {
 });
 
 test('passwords meet complexity rules without adjacent letters', () => {
+  const commonPatterns = [
+    'admin',
+    'administrator',
+    'default',
+    'guest',
+    'letmein',
+    'login',
+    'password',
+    'qwerty',
+    'root',
+    'secret',
+    'user',
+    'welcome',
+  ];
+
   for (let length = 10; length <= 25; length++) {
-    const password = generatePassword(length);
-    assert.equal(password.length, length);
-    assert.match(password, /[A-Z]/);
-    assert.match(password, /[a-z]/);
-    assert.ok((password.match(/[!@#$%&*+\-_=]/g) ?? []).length >= 2);
-    assert.doesNotMatch(password, /[A-Za-z]{2}/);
+    for (let sample = 0; sample < 100; sample++) {
+      const password = generatePassword(length);
+      assert.equal(password.length, length);
+      assert.match(password, /[A-Z]/);
+      assert.match(password, /[a-z]/);
+      assert.ok((password.match(/[!@#$%&*+\-_=]/g) ?? []).length >= 2);
+      assert.doesNotMatch(password, /[A-Za-z]{2}/);
+      assert.match(password, /^[A-Za-z0-9!@#$%&*+\-_=]+$/);
+      assert.doesNotMatch(password, /\./);
+
+      const normalized = password.toLowerCase().replace(/[^a-z0-9]/g, '');
+      assert.ok(commonPatterns.every((pattern) => !normalized.includes(pattern)));
+      assert.doesNotMatch(normalized, /2345|3456|4567|5678|6789|9876|8765|7654|6543|5432/);
+      assert.doesNotMatch(normalized, /(.)\1{3,}/);
+    }
   }
-  assert.throws(() => generatePassword(9), /mellan 10 och 25/);
-  assert.throws(() => generatePassword(26), /mellan 10 och 25/);
+  assert.throws(() => generatePassword(9), /between 10 and 25/);
+  assert.throws(() => generatePassword(26), /between 10 and 25/);
 });
 
 test('Pomodoro plan alternates focus sessions and breaks', () => {
@@ -66,5 +90,5 @@ test('Pomodoro plan alternates focus sessions and breaks', () => {
     { type: 'break', minutes: 5 },
     { type: 'focus', minutes: 25 },
   ]);
-  assert.throws(() => createPomodoroPlan(0, 5, 4), /Fokustiden/);
+  assert.throws(() => createPomodoroPlan(0, 5, 4), /Focus time/);
 });

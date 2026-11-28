@@ -2,7 +2,7 @@
   "name": "platingbot",
   "private": true,
   "version": "1.0.0",
-  "description": "Swedish Discord bot with a calculator, group picker, timers, word of the day, password generator, Pomodoro, and a game.",
+  "description": "Discord bot with a calculator, group picker, timers, word of the day, password generator, Pomodoro, and a game.",
   "main": "app.js",
   "type": "module",
   "engines": {

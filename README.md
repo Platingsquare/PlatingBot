@@ -1,20 +1,24 @@
 # PlatingBot
 
+**[Read this guide in English](./README.en.md).**
+
 PlatingBot är en Discord-bot med små verktyg för matte, gruppindelning, timers, studier och spel. Du använder den genom att skriva `/` i Discord och välja ett kommando. Du behöver inte kunna programmera för att använda botten, men den som sätter upp den behöver följa installationsstegen nedan.
 
 ## Vad kan botten göra?
 
 | Kommando | Vad det gör | Exempel |
 | --- | --- | --- |
-| `/rakna` | Räknar med `+`, `-`, `*`, `/` och parenteser. | `uttryck: (12 + 4) / 2` ger `8`. |
-| `/grupper` | Blandar en lista med deltagare i lika stora grupper. Antalet namn måste passa exakt. | 6 namn, `antal_grupper: 3`, `personer_per_grupp: 2`. |
-| `/timer` | Skickar ett meddelande när tiden är slut. Välj 1–840 sekunder. | `sekunder: 60` |
-| `/nedrakning` | Visar en Discord-klocka som räknar ned och meddelar när den är klar. Välj 1–840 sekunder. | `sekunder: 300` |
-| `/higherlower` | Ett knappspel: gissa om nästa tal blir högre eller lägre. Bara personen som startar spelet kan spela. | Starta och tryck på **Högre** eller **Lägre**. |
-| `/ordet` | Visar ett svenskt ord och dess betydelse. Ordet väljs ur en inbyggd lista som roterar dagligen enligt UTC. | Skriv `/ordet`. |
-| `/namnvaljare` | Väljer ett namn slumpmässigt ur din lista. Ange minst två namn, separerade med kommatecken. | `namn: Ada, Bo, Cleo` |
-| `/losenord` | Skapar ett slumpat lösenord på 10–25 tecken. Det har versaler, gemener och minst två specialtecken. Bokstäver skiljs åt av siffror eller specialtecken för att undvika ord. Svaret är privat för dig. | `langd: 16` |
-| `/pomodoro` | Startar fokuspass och pauser. Standard är fyra 25-minuterspass med fem minuters paus mellan passen. | Ändra valfritt `fokusminuter`, `pausminuter` eller `rundor`. |
+| `/calculate` | Räknar med `+`, `-`, `*`, `/` och parenteser. | `expression: (12 + 4) / 2` ger `8`. |
+| `/groups` | Blandar en lista med deltagare i lika stora grupper. Antalet namn måste passa exakt. | 6 namn, `group_count: 3`, `people_per_group: 2`. |
+| `/timer` | Skickar ett meddelande när tiden är slut. Välj 1–840 sekunder. | `seconds: 60` |
+| `/countdown` | Visar en Discord-klocka som räknar ned och meddelar när den är klar. Välj 1–840 sekunder. | `seconds: 300` |
+| `/higher-lower` | Ett knappspel: gissa om nästa tal blir högre eller lägre. Bara personen som startar spelet kan spela. | Starta och tryck på **Higher** eller **Lower**. |
+| `/word-of-the-day` | Visar ett svenskt ord och dess engelska betydelse. Ordet väljs ur en inbyggd lista som roterar dagligen enligt UTC. | Skriv `/word-of-the-day`. |
+| `/name-picker` | Väljer ett namn slumpmässigt ur din lista. Ange minst två namn, separerade med kommatecken. | `names: Ada, Bo, Cleo` |
+| `/password` | Skapar ett slumpat lösenord på 10–25 tecken med versaler, gemener och minst två specialtecken. Bokstäver skiljs alltid åt av siffror eller specialtecken. Svaret är privat för dig. | `length: 16` |
+| `/pomodoro` | Startar fokuspass och pauser. Standard är fyra 25-minuterspass med fem minuters paus mellan passen. | Ändra valfritt `focus_minutes`, `break_minutes` eller `rounds`. |
+
+Lösenordsgeneratorn använder bara ASCII-bokstäver, siffror och ett begränsat urval specialtecken. Den avvisar också vanliga svaga ord och enkla sekvenser. Ingen språklista kan garantera att en slumpad sträng aldrig liknar ett ord på alla språk. Generatorn förhindrar därför bokstavssekvenser genom att aldrig placera två bokstäver intill varandra; den tillåtna teckenuppsättningen innehåller inte heller Morse-kodens punkt.
 
 Pomodoro-inställningarna kan vara 1–120 fokusminuter, 1–60 pausminuter och 1–8 rundor. Den som startar passet kan avbryta det med knappen. Pomodoro-meddelanden skickas i samma serverkanal där passet startades.
 
@@ -81,7 +85,7 @@ Medan appen fortfarande kör i första terminalen, öppna en andra terminal i pr
 npm run register
 ```
 
-Låt appen och tunneln vara igång medan du använder boten. Kommandon registreras globalt och det kan ta en liten stund innan Discord visar dem. Börja sedan skriva `/` i en serverkanal och välj ett av PlatingBots kommandon i listan.
+Registreringen ersätter botens tidigare globala kommandolista, så de gamla svenska kommandonamnen byts ut mot de engelska. Låt appen och tunneln vara igång medan du använder boten. Det kan ta en liten stund innan Discord visar de nya kommandona. Börja sedan skriva `/` i en serverkanal och välj ett av PlatingBots kommandon i listan.
 
 ## Så fungerar det (kortfattat)
 
