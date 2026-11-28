@@ -9,12 +9,20 @@ import {
   MessageComponentTypes,
   verifyKeyMiddleware,
 } from 'discord-interactions';
-import { createGroups, evaluateExpression } from './features.js';
+import {
+  createGroups,
+  createPomodoroPlan,
+  evaluateExpression,
+  generatePassword,
+  getWordOfTheDay,
+  pickName,
+} from './features.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const MAX_TIMER_SECONDS = 14 * 60;
 const activeGames = new Map();
+const activePomodoros = new Map();
 
 function getUserId(interaction) {
   return interaction.member?.user?.id ?? interaction.user?.id;
@@ -73,6 +81,115 @@ function higherLowerButtons(gameId, current) {
     });
   }
   return buttons;
+}
+
+async function sendChannelMessage(channelId, content, userId) {
+  const response = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bot ${process.env.DISCORD_TOKEN}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      content,
+      allowed_mentions: { users: [userId] },
+    }),
+  });
+
+  if (!response.ok) {
+    const details = await response.text();
+    throw new Error(`Discord svarade ${response.status}: ${details}`);
+  }
+}
+
+function schedulePomodoroPhase(sessionId, phaseIndex) {
+  const session = activePomodoros.get(sessionId);
+  if (!session) return;
+
+  const phase = session.phases[phaseIndex];
+  session.timeout = setTimeout(() => {
+    void completePomodoroPhase(sessionId, phaseIndex);
+  }, phase.minutes * 60 * 1000);
+}
+
+async function completePomodoroPhase(sessionId, phaseIndex) {
+  const session = activePomodoros.get(sessionId);
+  if (!session) return;
+
+  const nextIndex = phaseIndex + 1;
+  if (nextIndex >= session.phases.length) {
+    activePomodoros.delete(sessionId);
+    try {
+      await sendChannelMessage(
+        session.channelId,
+        `<@${session.userId}> Ditt Pomodoro-pass är klart! Bra jobbat.`,
+        session.userId,
+      );
+    } catch (error) {
+      console.error('Kunde inte skicka Pomodoro-aviseringen:', error);
+    }
+    return;
+  }
+
+  const nextPhase = session.phases[nextIndex];
+  const message = nextPhase.type === 'break'
+    ? `<@${session.userId}> Fokuspasset är klart! Paus i ${nextPhase.minutes} minuter börjar nu.`
+    : `<@${session.userId}> Pausen är slut! Fokuspass ${Math.floor(nextIndex / 2) + 1} av ${session.rounds} börjar nu (${nextPhase.minutes} minuter).`;
+
+  try {
+    await sendChannelMessage(session.channelId, message, session.userId);
+  } catch (error) {
+    console.error('Kunde inte skicka Pomodoro-aviseringen:', error);
+  }
+
+  schedulePomodoroPhase(sessionId, nextIndex);
+}
+
+function startPomodoro(interaction, options) {
+  const focusMinutes = getOption(options, 'fokusminuter') ?? 25;
+  const breakMinutes = getOption(options, 'pausminuter') ?? 5;
+  const rounds = getOption(options, 'rundor') ?? 4;
+  let phases;
+
+  try {
+    phases = createPomodoroPlan(focusMinutes, breakMinutes, rounds);
+  } catch (error) {
+    return textResponse(error.message, true);
+  }
+
+  const userId = getUserId(interaction);
+  const channelId = interaction.channel_id;
+  if (!userId || !channelId || !interaction.guild_id) {
+    return textResponse('Pomodoro fungerar i en serverkanal där botten kan skicka meddelanden.', true);
+  }
+  if (!process.env.DISCORD_TOKEN) {
+    throw new Error('DISCORD_TOKEN saknas; Pomodoro behöver botens kanalbehörighet för aviseringar.');
+  }
+
+  const sessionId = randomUUID().replaceAll('-', '');
+  activePomodoros.set(sessionId, { userId, channelId, phases, rounds });
+  schedulePomodoroPhase(sessionId, 0);
+
+  return {
+    type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+    data: {
+      content: `<@${userId}> Pomodoro startat: **${focusMinutes} min fokus**, **${breakMinutes} min paus**, **${rounds} fokuspass**. Första passet är igång nu.`,
+      allowed_mentions: { parse: [] },
+      components: [
+        {
+          type: MessageComponentTypes.ACTION_ROW,
+          components: [
+            {
+              type: MessageComponentTypes.BUTTON,
+              custom_id: `pomodoro:cancel:${sessionId}`,
+              label: 'Avbryt Pomodoro',
+              style: ButtonStyleTypes.DANGER,
+            },
+          ],
+        },
+      ],
+    },
+  };
 }
 
 function sendTimerCompletion(applicationId, token, userId) {
@@ -171,10 +288,59 @@ function handleCommand(interaction) {
     };
   }
 
+  if (name === 'ordet') {
+    const { word, definition } = getWordOfTheDay();
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'UTC' });
+    return textResponse(`**Dagens ord (${today}): ${word}**\n${definition}`);
+  }
+
+  if (name === 'namnvaljare') {
+    try {
+      return textResponse(`🎲 Jag väljer: **${pickName(getOption(options, 'namn'))}**`);
+    } catch (error) {
+      return textResponse(error.message, true);
+    }
+  }
+
+  if (name === 'losenord') {
+    try {
+      const password = generatePassword(getOption(options, 'langd'));
+      return textResponse(`Ditt slumpade lösenord (${password.length} tecken):\n\`${password}\``, true);
+    } catch (error) {
+      return textResponse(error.message, true);
+    }
+  }
+
+  if (name === 'pomodoro') {
+    return startPomodoro(interaction, options);
+  }
+
   return textResponse('Det kommandot känns inte igen.', true);
 }
 
 function handleGameButton(interaction) {
+  if (interaction.data.custom_id.startsWith('pomodoro:cancel:')) {
+    const sessionId = interaction.data.custom_id.split(':')[2];
+    const session = activePomodoros.get(sessionId);
+    if (!session) {
+      return textResponse('Det här Pomodoro-passet är redan avslutat.', true);
+    }
+    if (getUserId(interaction) !== session.userId) {
+      return textResponse('Bara personen som startade passet kan avbryta det.', true);
+    }
+
+    clearTimeout(session.timeout);
+    activePomodoros.delete(sessionId);
+    return {
+      type: InteractionResponseType.UPDATE_MESSAGE,
+      data: {
+        content: 'Pomodoro-passet har avbrutits.',
+        components: [],
+        allowed_mentions: { parse: [] },
+      },
+    };
+  }
+
   const [prefix, guess, gameId] = interaction.data.custom_id.split(':');
   const game = activeGames.get(gameId);
   const userId = getUserId(interaction);

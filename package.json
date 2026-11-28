@@ -1,8 +1,8 @@
 {
-  "name": "discord-getting-started",
+  "name": "platingbot",
   "private": true,
   "version": "1.0.0",
-  "description": "Discord example app",
+  "description": "Swedish Discord bot with a calculator, group picker, timers, word of the day, password generator, Pomodoro, and a game.",
   "main": "app.js",
   "type": "module",
   "engines": {

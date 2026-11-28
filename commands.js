@@ -79,6 +79,67 @@ const COMMANDS = [
     name: 'higherlower',
     description: 'Spela Högre eller lägre med interaktiva knappar',
   },
+  {
+    name: 'ordet',
+    description: 'Visa dagens svenska ord och dess betydelse',
+  },
+  {
+    name: 'namnvaljare',
+    description: 'Välj ett slumpmässigt namn från en lista',
+    options: [
+      {
+        type: STRING_OPTION,
+        name: 'namn',
+        description: 'Namn separerade med kommatecken',
+        required: true,
+        max_length: 1000,
+      },
+    ],
+  },
+  {
+    name: 'losenord',
+    description: 'Skapa ett slumpmässigt lösenord utan ord',
+    options: [
+      {
+        type: INTEGER_OPTION,
+        name: 'langd',
+        description: 'Längd i tecken (10–25)',
+        required: true,
+        min_value: 10,
+        max_value: 25,
+      },
+    ],
+  },
+  {
+    name: 'pomodoro',
+    description: 'Starta en Pomodoro-studieklocka med pauser',
+    options: [
+      {
+        type: INTEGER_OPTION,
+        name: 'fokusminuter',
+        description: 'Minuter per fokuspass (standard 25, max 120)',
+        required: false,
+        min_value: 1,
+        max_value: 120,
+      },
+      {
+        type: INTEGER_OPTION,
+        name: 'pausminuter',
+        description: 'Minuter per paus (standard 5, max 60)',
+        required: false,
+        min_value: 1,
+        max_value: 60,
+      },
+      {
+        type: INTEGER_OPTION,
+        name: 'rundor',
+        description: 'Antal fokuspass (standard 4, max 8)',
+        required: false,
+        min_value: 1,
+        max_value: 8,
+      },
+    ],
+  },
 ];
 
 for (const command of COMMANDS) {
